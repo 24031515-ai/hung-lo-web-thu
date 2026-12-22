@@ -7,7 +7,9 @@ var KEY='hung-lo',NHO=['still','trial','draft','quiz','enHint','langSet'];
 function luu(){try{const o={};NHO.forEach(k=>o[k]=S[k]);localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
 Object.assign(S,JSON.parse($('#dl').textContent));try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 S.toi=undefined;
-async function goi(p,b){let r;try{r=await fetch('/api/'+p,{method:'POST',headers:{'content-type':'application/json','x-lang':S.lang},credentials:'same-origin',body:JSON.stringify(b||{})})}catch(e){throw Object.assign(new Error(_('Mất kết nối. Kiểm tra mạng rồi thử lại.','Connection lost. Check your network and try again.')),{ma:0})}const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.loi||_('Máy chủ đang gặp lỗi. Bạn thử lại sau nhé.','The server has a problem. Please try again later.')),{ma:r.status});return j}
+/* Việc làm lại nhiều lần vẫn ra một kết quả thì tự thử lại khi máy chủ đang khởi động lại. Đặt chỗ có khóa riêng nên không tạo hai đơn */
+var LAI=['cong-khai','toi','dat','don/tra','don/mo','chat/xem','thu/hop-thu','ho-chieu/tu-ghi'];
+async function goi(p,b){let r;for(let i=0;;i++){let e0=null;try{r=await fetch('/api/'+p,{method:'POST',headers:{'content-type':'application/json','x-lang':S.lang},credentials:'same-origin',body:JSON.stringify(b||{})})}catch(e){e0=e}if((e0||[502,503,504].includes(r.status))&&i<3&&LAI.includes(p)&&navigator.onLine!==false){await new Promise(k=>setTimeout(k,900*2**i));continue}if(!e0)break;throw Object.assign(new Error(_('Mất kết nối. Kiểm tra mạng rồi thử lại.','Connection lost. Check your network and try again.')),{ma:0})}const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.loi||_('Máy chủ đang gặp lỗi. Bạn thử lại sau nhé.','The server has a problem. Please try again later.')),{ma:r.status});return j}
 var goiTB=async(p,b)=>{try{return await goi(p,b)}catch(x){thongbao(x.message);return null}};
 async function lamMoi(){Object.assign(S,await goi('cong-khai'))}
 async function taiToi(){try{const j=await goi('toi');S.don=j.don;S.hc=j.hc;S.toi=1}catch(x){S.toi=null;thongbao(x.message)}}

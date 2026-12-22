@@ -38,6 +38,12 @@ services:
       # nên đừng chạy thêm web miễn phí thứ hai trong cùng tài khoản Render.
       - key: GIU_THUC
         value: "5"
+      # Ổ đĩa của gói miễn phí bị xóa mỗi lần khởi động lại, nên ảnh và âm thanh tải lên được cất trong cơ sở dữ liệu
+      - key: TEP_TRONG_CSDL
+        value: "1"
+      # Cơ sở dữ liệu miễn phí hết hạn sau 30 ngày. Trang quản trị đếm ngược và nhắc sao lưu. Nâng gói trả phí thì đổi thành 0
+      - key: HAN_CSDL_NGAY
+        value: "30"
       - key: DATABASE_URL
         fromDatabase:
           name: hung-lo-thu-csdl

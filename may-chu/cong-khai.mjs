@@ -1,9 +1,11 @@
 // DỮ LIỆU CÔNG KHAI VÀ API CỦA DU KHÁCH
-import {q,gd,lay} from './db.mjs';import {C} from './cau-hinh.mjs';import {loi,kyVe,doVe,gioiHan,rnd,hmac,bang,the,cheEmail} from './bao-mat.mjs';import * as N from './nghiep-vu.mjs';import {G,voi} from './giao-dien.mjs';import {vietQR,qrSvg,thoiTiet} from './ngan-hang.mjs';import {taoThu,guiHangDoi} from './thu.mjs';
+import {q,gd,lay,matKetNoi} from './db.mjs';import {C} from './cau-hinh.mjs';import {loi,kyVe,doVe,gioiHan,rnd,hmac,bang,the,cheEmail} from './bao-mat.mjs';import * as N from './nghiep-vu.mjs';import {G,voi} from './giao-dien.mjs';import {vietQR,qrSvg,thoiTiet} from './ngan-hang.mjs';import {taoThu,guiHangDoi} from './thu.mjs';
 import crypto from 'node:crypto';
 const truc=async()=>{const t=await lay('truc');return !!t&&Date.now()-t<6e5};
 let nho={luc:0,v:null};export const xoaNho=()=>{nho.luc=0};
-export async function congKhai(){if(nho.v&&Date.now()-nho.luc<2e3)return nho.v;
+/* Cơ sở dữ liệu mất kết nối thì khách vẫn xem được trang, bằng dữ liệu vừa có trước đó */
+export async function congKhai(){if(nho.v&&Date.now()-nho.luc<2e3)return nho.v;try{return await docMoi()}catch(x){if(!nho.v||!matKetNoi(x))throw x;console.error('Dùng tạm dữ liệu vừa có:',x.message);nho.luc=Date.now();return nho.v}}
+async function docMoi(){
  const [g,slots,mo,lh,hen,tuoi,dk,luu,uu,bai,tin,tl,dg,ng,tt,tr]=await Promise.all([N.giaNay(),N.suatCongKhai(),N.dangBan(),lay('lien_he',{}),lay('diem_hen',['','']),lay('tuoi_tre_em',['','']),lay('dieu_khoan_duyet'),lay('luu_ngay'),lay('uu_dai',{}),q('select khoa,xuat_ban from bai where xuat_ban is not null'),q('select id,loai,ngay,tieu_de,noi_dung,nguon_url from tin where dang order by ngay desc limit 100'),q('select id,loai,tep,mo_ta,tac_gia,quyen from tu_lieu where dang order by id'),q("select id,ten,sao,noi_dung from danh_gia where trang_thai='duyet' and cong_khai order by id desc limit 50"),q('select * from nguon'),thoiTiet(),truc()]);
  const v={thu:C.thu,tt:C.tt,price:N.dangGia(g),slots,moBan:mo,contact:lh,meet:hen,tuoi,dkDuyet:!!dk,luuNgay:luu,uuDaiMo:!!(uu.pct&&uu.days),cms:Object.fromEntries(bai.map(b=>[b.khoa,b.xuat_ban])),news:tin.map(x=>({id:'t'+x.id,k:x.loai,iso:x.ngay,t:x.tieu_de,b:x.noi_dung,url:x.nguon_url})),media:tl.map(m=>({id:m.id,k:m.loai,url:'/tep/'+m.tep,alt:m.mo_ta,credit:m.tac_gia,lic:m.quyen})),reviews:dg.map(r=>({id:r.id,ten:r.ten,sao:r.sao,nd:r.noi_dung})),src:Object.fromEntries(ng.map(s=>[s.khoa,{t:s.tieu_de,org:s.co_quan,url:s.url,d:s.ngay_dang,muc:s.da_doc?'doc':'tim',f:s.ho_tro}])),weather:tt,trucTuyen:tr};
  nho={luc:Date.now(),v};return v}

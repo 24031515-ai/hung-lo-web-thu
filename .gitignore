@@ -1,0 +1,9 @@
+node_modules
+.env
+kho/*
+!kho/.gitkeep
+sao-luu
+cai-dat.txt
+may-chu.txt
+LINK-CHIA-SE.txt
+*.zip

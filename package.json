@@ -1,0 +1,23 @@
+{
+ "name": "hung-lo-ban-b",
+ "version": "1.0.0",
+ "private": true,
+ "type": "module",
+ "engines": {
+  "node": ">=22"
+ },
+ "scripts": {
+  "nang-cap": "node lenh/nang-cap.mjs",
+  "tao-quan-tri": "node lenh/tao-quan-tri.mjs",
+  "du-lieu-thu": "node lenh/du-lieu-thu.mjs",
+  "start": "node may-chu/index.mjs",
+  "kiem-thu": "node --test --test-concurrency=1 kiem-thu/*.test.mjs",
+  "kiem-thu-trinh-duyet": "node kiem-thu/trinh-duyet.mjs",
+  "sao-luu": "sh lenh/sao-luu.sh"
+ },
+ "dependencies": {
+  "nodemailer": "^10.0.0",
+  "pg": "^8.13.0",
+  "qrcode": "^1.5.4"
+ }
+}

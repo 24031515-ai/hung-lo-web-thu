@@ -30,7 +30,7 @@ export async function saoLuu(r){const u=await quanTri(r),t=new Date(Date.now()+7
  await pipeline(Readable.from(dong()),zlib.createGzip(),r.res);await dat('sao_luu_luc',Date.now());await nk(q,u.id,'Tải bản sao lưu')}
 
 /* ===== KHÔI PHỤC: làm trong một giao dịch, hỏng ở đâu thì dữ liệu cũ vẫn nguyên ===== */
-async function* tungDong(f){let du=Buffer.alloc(0);const s=fs.createReadStream(f),g=zlib.createGunzip();s.on('error',x=>g.destroy(x));for await(const d of s.pipe(g)){let a=0,i;const b=du.length?Buffer.concat([du,d]):d;while((i=b.indexOf(10,a))>=0){yield b.subarray(a,i).toString();a=i+1}du=b.subarray(a)}if(du.length)yield du.toString()}
+async function* tungDong(f){let du=Buffer.alloc(0);const s=fs.createReadStream(f),g=zlib.createGunzip();s.on('error',x=>g.destroy(x));try{for await(const d of s.pipe(g)){let a=0,i;const b=du.length?Buffer.concat([du,d]):d;while((i=b.indexOf(10,a))>=0){yield b.subarray(a,i).toString();a=i+1}du=b.subarray(a)}if(du.length)yield du.toString()}finally{s.destroy()}}
 export async function khoiPhuc(r){const u=await quanTri(r),tam=path.join(os.tmpdir(),'hl-kp-'+crypto.randomBytes(8).toString('hex'));if(+r.req.headers['content-length']>8e8)loi(413,'Tệp quá lớn.');
  try{await pipeline(r.req,fs.createWriteStream(tam,{mode:0o600}));let n=0,xong=false;
   await gd(async Q=>{let dau=true;for await(const l of tungDong(tam)){let o;try{o=JSON.parse(l)}catch(e){loi(400,'Đây không phải tệp sao lưu của website Hùng Lô.')}

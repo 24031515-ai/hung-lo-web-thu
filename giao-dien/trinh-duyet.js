@@ -91,6 +91,6 @@ setInterval(()=>{if(!document.hidden&&S.chat?.nv&&$('#tam').open&&$('#ht'))taiCh
  document.documentElement.classList.toggle('tinh',GIAM());goiNgu();moCong();sau();if(S.still||R==='thu-dau'||R==='trac-nghiem'||(R==='dat-tour'&&S.draft)){veKhung();ve()}
  // Liên kết riêng trong thư: mã nằm sau dấu # nên không tới nhật ký máy chủ; đổi lấy cookie rồi xóa khỏi thanh địa chỉ
  const t=location.hash.match(/^#t=([\w.-]+)$/);if(t){history.replaceState({},'',location.pathname);goiTB('don/mo',{the:t[1]}).then(rieng).then(()=>ve())}else rieng();
- document.documentElement.dataset.san='1'}
+ document.documentElement.dataset.san='1';canhCong()}
 
 var nguonTM=m=>'/am/tram-'+m+'.mp3';

@@ -31,7 +31,7 @@ async function sepay(r){const raw=await than(r.req,65536);if(C.tt!=='sepay')loi(
 /* Người quản trị mở trang ngay trên máy chủ bằng localhost, trong khi khách vào bằng địa chỉ ngoài. Cả hai dùng chung dữ liệu. */
 const taiMay=(o,h)=>/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o)&&o==='http://'+h;
 async function dinhTuyen(r){const {req,res}=r,p=r.url.pathname,GETs=req.method==='GET'||req.method==='HEAD';
- if(p.startsWith('/api/')){const v=p.slice(5);if(v==='suc-khoe'){await q('select 1');return traJ(r,{ok:true})}
+ if(p.startsWith('/api/')){const v=p.slice(5);if(v==='suc-khoe'){await q('select 1');return traJ(r,{ok:true,giay:Math.round(process.uptime())})}
   if(v==='admin/xuat'&&req.method==='GET'){if(req.headers['sec-fetch-site']&&req.headers['sec-fetch-site']!=='same-origin')loi(403,'Yêu cầu từ trang khác bị từ chối.');const b=await xuat(r,r.url.searchParams);res.writeHead(200,{'content-type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','content-disposition':`attachment; filename="bao-cao-hung-lo${C.thu?'-BAN-THU':''}.xlsx"`,'cache-control':'no-store'});return res.end(b)}
   if(req.method!=='POST')loi(405,'Chỉ nhận POST.','POST only.');if(v==='webhook/sepay')return sepay(r);
   const o=req.headers.origin;if(o&&o!==new URL(C.diaChi).origin&&!taiMay(o,req.headers.host))loi(403,'Yêu cầu từ trang khác bị từ chối.','Cross-site request refused.');gioiHan('api:'+r.ip,600,60);
@@ -56,5 +56,7 @@ export const may=http.createServer(async(req,res)=>{let r;const hd={'x-content-t
  catch(x){const L=x instanceof Loi,ma=L?x.ma:500;if(!L)console.error('LỖI',req.method,String(req.url).split('?')[0],x.message);if(res.headersSent)return res.destroy();const tb=L?x.song:['Máy chủ đang gặp lỗi. Bạn thử lại sau nhé.','The server has a problem. Please try again later.'],en=req.headers['x-lang']==='en'||String(req.url).startsWith('/en');if(String(req.url).startsWith('/api/'))return traJ({res},{loi:tb[en?1:0]},ma);res.writeHead(ma,{'content-type':'text/plain; charset=utf-8'});res.end(tb[en?1:0])}});
 try{const m=await nangCap();if(m.length)console.log('Đã nâng cấp cơ sở dữ liệu:',m.join(', '));await kiemCheDo();await quanTriTuCauHinh();await giuBanThu()}catch(x){console.error('KHÔNG KHỞI ĐỘNG ĐƯỢC:',x.message);process.exit(1)}
 may.requestTimeout=12e4;may.listen(C.cong,()=>console.log(`Hùng Lô đang chạy: ${C.diaChi}  [chế độ ${C.thu?'BẢN THỬ':'BẢN THẬT'}, thanh toán ${C.tt}, email ${C.thu?'hộp thư nội bộ':C.smtp.may?'SMTP':'chưa cấu hình'}]`));
+/* Gói miễn phí của Render cho trang ngủ khi 15 phút không ai ghé. GIU_THUC là số phút giữa hai lần trang tự ghé mình */
+if(C.giuThuc)setInterval(()=>{fetch(C.diaChi+'/api/suc-khoe',{signal:AbortSignal.timeout(3e4)}).then(x=>x.arrayBuffer()).catch(x=>console.error('Tự ghé trang:',x.message))},C.giuThuc*6e4).unref();
 const h1=setInterval(()=>{quet().catch(x=>console.error('Quét:',x.message));guiHangDoi().catch(x=>console.error('Thư:',x.message))},3e4),h2=setInterval(()=>{donDep().catch(x=>console.error('Dọn:',x.message));giuBanThu().catch(x=>console.error('Bản thử:',x.message))},36e5);donDep().catch(x=>console.error('Dọn:',x.message));
 for(const s of ['SIGTERM','SIGINT'])process.on(s,()=>{clearInterval(h1);clearInterval(h2);may.close(()=>be.end().finally(()=>process.exit(0)));may.closeIdleConnections();setTimeout(()=>process.exit(0),8e3).unref()});

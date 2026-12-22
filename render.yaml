@@ -19,6 +19,17 @@ services:
         value: thu
       - key: THANH_TOAN
         value: mo-phong
+      # Tài khoản nhận tiền của chủ trang, hiện ở bước trả tiền. Xóa TK_ANH thì tài khoản lại ẩn.
+      - key: TK_TEN
+        value: NGUYEN THI QUYEN
+      - key: TK_SO
+        value: "0375962711"
+      - key: TK_NGAN_HANG
+        value: Ngân hàng TMCP Sài Gòn Hà Nội (SHB)
+      - key: TK_BIN
+        value: "970443"
+      - key: TK_ANH
+        value: /anh/ma-qr-shb.jpg
       - key: SAU_PROXY
         value: cloudflare
       - key: TU_THEM_DU_LIEU_THU

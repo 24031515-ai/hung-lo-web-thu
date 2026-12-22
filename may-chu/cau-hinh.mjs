@@ -4,7 +4,7 @@ export const GOC=path.join(import.meta.dirname,'..');
 if(!process.env.KHONG_DOC_ENV&&fs.existsSync(path.join(GOC,'.env')))process.loadEnvFile(path.join(GOC,'.env'));
 const e=process.env,dung=s=>{console.error('CẤU HÌNH SAI: '+s);process.exit(1)};
 export const C={cheDo:e.CHE_DO||'thu',db:e.DATABASE_URL,khoa:e.KHOA_BI_MAT||'',diaChi:(e.DIA_CHI||e.RENDER_EXTERNAL_URL||'http://localhost:3000').replace(/\/+$/,''),cong:+(e.PORT||3000),proxy:e.SAU_PROXY||'',kho:path.resolve(GOC,e.THU_MUC_KHO||'./kho'),
- tt:e.THANH_TOAN||'mo-phong',tk:{ten:e.TK_TEN||'',so:(e.TK_SO||'').replace(/\s/g,''),nh:e.TK_NGAN_HANG||'',bin:e.TK_BIN||''},sepay:e.SEPAY_KHOA||'',
+ tt:e.THANH_TOAN||'mo-phong',tk:{ten:e.TK_TEN||'',so:(e.TK_SO||'').replace(/\s/g,''),nh:e.TK_NGAN_HANG||'',bin:e.TK_BIN||'',anh:/^\/anh\/[\w-]+\.(jpg|png|webp)$/.test(e.TK_ANH||'')?e.TK_ANH:''},sepay:e.SEPAY_KHOA||'',
  qt:{email:(e.QT_EMAIL||'').trim().toLowerCase(),mk:(e.QT_MAT_KHAU||'').trim()},tuThem:e.TU_THEM_DU_LIEU_THU==='1',
  smtp:{may:e.SMTP_MAY||'',cong:+(e.SMTP_CONG||587),ten:e.SMTP_TEN||'',mk:e.SMTP_MAT_KHAU||''},thuTu:e.THU_TU||'',
  thoiTiet:{loai:e.THOI_TIET||'tat',vi:e.VI_DO||'',kinh:e.KINH_DO||'',khoa:e.THOI_TIET_KHOA||''}};

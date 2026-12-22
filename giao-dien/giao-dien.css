@@ -100,7 +100,7 @@ table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:9px 8px;
 
 /* ----- Bản B ----- */
 .qt-dau{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px}.cuon-ngang{overflow-x:auto;margin-bottom:18px}.qt .cap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 0;border-top:1px solid #E6DCC6}.ma-moi code{font-size:24px;user-select:all;overflow-wrap:anywhere}.ban{cursor:progress}.ban button{opacity:.7}
-.ck-qr{width:min(260px,100%);height:auto;border:1px solid var(--vien);background:#fff}.ma-ud{margin:14px 0}.ma-ud input{max-width:240px}a.ngu{text-decoration:none;display:inline-flex;align-items:center}
+.ck-doi.co-anh{grid-template-columns:minmax(240px,340px) 1fr}.ck-doi.co-anh .ck-qr{width:min(340px,100%);max-width:340px;border-radius:12px}@media(max-width:640px){.ck-doi.co-anh{grid-template-columns:1fr}}.ck-qr{width:min(260px,100%);height:auto;border:1px solid var(--vien);background:#fff}.ma-ud{margin:14px 0}.ma-ud input{max-width:240px}a.ngu{text-decoration:none;display:inline-flex;align-items:center}
 .qt-than,.qt-than .qt{background:#F4EFE4}.qt .loc>.nut{align-self:end;margin-bottom:6px}@media(min-width:900px){.qt .tabs{flex-wrap:wrap}}
 /* Ảnh thật, tranh chương hiện trọn vẹn, bản đồ Google */
 .chuong-tranh{max-width:min(1000px,max(340px,110vh));margin:0 auto;background:none}.chuong-tranh svg,.chuong-tranh img{width:100%;height:auto;aspect-ratio:auto}.chuong-tranh figcaption{position:static;background:none;padding:8px 14px 0;font-size:14px;text-align:center}

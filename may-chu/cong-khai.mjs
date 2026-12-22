@@ -9,7 +9,7 @@ export async function congKhai(){if(nho.v&&Date.now()-nho.luc<2e3)return nho.v;
  nho={luc:Date.now(),v};return v}
 
 /* Đơn gửi về trình duyệt: không kèm tên, điện thoại, email */
-async function donKhach(id){if(!id)return null;await N.quet();const o=(await q('select * from don where id=$1',[id]))[0];if(!o)return null;const {name,phone,email,note,lang,nhan,...d}=await N.donDay(o);/* Bản thử đang mở cho người ngoài xem thì giấu tài khoản thật, tránh có người chuyển nhầm */if(C.tk.so&&C.tk.bin&&o.trang_thai==='hold'&&!(C.tt==='mo-phong'&&C.https))d.ck={ten:C.tk.ten,so:C.tk.so,nh:C.tk.nh,qr:qrSvg(vietQR(C.tk,o.tong,o.id))};
+async function donKhach(id){if(!id)return null;await N.quet();const o=(await q('select * from don where id=$1',[id]))[0];if(!o)return null;const {name,phone,email,note,lang,nhan,...d}=await N.donDay(o);/* Bản thử đang mở cho người ngoài xem thì giấu tài khoản thật, tránh có người chuyển nhầm. Chủ trang muốn hiện thì đặt TK_ANH là ảnh mã QR của mình */if(C.tk.so&&C.tk.bin&&o.trang_thai==='hold'&&!(C.tt==='mo-phong'&&C.https&&!C.tk.anh))d.ck={anh:C.tt==='mo-phong'?C.tk.anh:'',ten:C.tk.ten,so:C.tk.so,nh:C.tk.nh,qr:qrSvg(vietQR(C.tk,o.tong,o.id))};
  const cuoi=(await q('select ket_qua from thanh_toan where don_id=$1 order by id desc limit 1',[id]))[0];d.loiTT=cuoi?.ket_qua==='fail';return d}
 const idDon=r=>doVe('don',r.ck.don)?.[0]||null;
 /* Hộ chiếu gửi về trình duyệt: chỉ có tên và mã ưu đãi sau khi đã xác thực email */

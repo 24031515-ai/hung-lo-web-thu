@@ -1,5 +1,5 @@
 /* DÙNG CHUNG: chạy được cả trên máy chủ (dựng HTML) và trong trình duyệt. Không gọi window, document ở mức ngoài cùng. */
-var trong0=()=>({lang:'vi',thu:false,still:0,price:{adult:null,child:null,gMin:null,gPct:null},tuoi:['',''],moBan:false,contact:{},meet:['',''],slots:[],reviews:[],cms:{},news:[],media:[],src:{},weather:null,dkDuyet:false,luuNgay:null,trucTuyen:false,tt:'mo-phong',trial:[0,0,0,0,0],draft:null,quiz:{},don:null,hc:null,chat:null,thu0:null});
+var trong0=()=>({lang:'vi',thu:false,still:0,price:{adult:null,child:null,gMin:null,gPct:null},tuoi:['',''],moBan:false,contact:{},meet:['',''],slots:[],datTruoc:3,reviews:[],cms:{},news:[],media:[],src:{},weather:null,dkDuyet:false,luuNgay:null,trucTuyen:false,tt:'mo-phong',trial:[0,0,0,0,0],draft:null,quiz:{},don:null,hc:null,chat:null,thu0:null});
 var S=trong0();
 var u=r=>'/'+S.lang+'/'+(r==='trang-chu'?'':r);
 var _=(vi,en)=>S.lang==='en'?en:vi, L=a=>Array.isArray(a)?(S.lang==='en'?(a[1]||a[0]):a[0]):a;
@@ -18,6 +18,8 @@ var bo=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''
 var TT={hold:['Đang giữ chỗ – chờ thanh toán','Seats held – awaiting payment'],unknown:['Chưa rõ kết quả thanh toán – đang kiểm tra','Payment result unknown – being checked'],expired:['Hết thời gian giữ chỗ','Hold expired'],paid:['Đã thanh toán – chờ nhân viên xác nhận','Paid – awaiting staff confirmation'],review:['Đã nhận tiền muộn – cần đối soát','Late payment – needs reconciliation'],confirmed:['Đã xác nhận tour','Tour confirmed'],refunding:['Đang hoàn tiền','Refund in progress'],refunded:['Đã hoàn tiền','Refunded']};
 var rep2=(n,f)=>Array.from({length:n},(_,i)=>f(i));
 var CHINHSACH0=['Sau khi đặt, khách không thể tự hủy lịch. Bạn thanh toán 100% trước. Ban tổ chức sẽ xác nhận đơn sau khi nhận thanh toán.','Once booked, you cannot cancel the date yourself. You pay 100% in advance. The organiser confirms the booking after receiving your payment.'];
+/* Đặt trước ngày đi bao nhiêu ngày: chủ trang đặt trong quản trị, máy chủ mới là nơi chặn */
+var cauDatTruoc=()=>{const n=S.datTruoc,d=ngay(Date.now()+n*864e5);return n?_(`Bạn cần đặt trước ngày đi ít nhất ${n} ngày. Hôm nay bạn đặt được tour từ ngày ${d} trở đi.`,`Please book at least ${n} day${n>1?'s':''} before the tour date. Today you can book tours from ${d} onwards.`):_('Bạn đặt được cho tới lúc tour bắt đầu, nếu khung giờ còn chỗ.','You can book until the tour starts, if there are places left.')};
 var chinhSach=()=>cms('policy',CHINHSACH0);
 var HOAN=()=>_('Nếu ban tổ chức không thể cung cấp dịch vụ, nhân viên ghi lý do, báo cho bạn và lập yêu cầu hoàn tiền. Đơn ở trạng thái “Đang hoàn tiền” cho tới khi khoản hoàn được chuyển xong, sau đó mới chuyển sang “Đã hoàn tiền”.','If the organiser cannot provide the tour, staff record the reason, tell you and file a refund. The booking stays at “Refund in progress” until the money has been sent back, and only then becomes “Refunded”.');
 /* Tính tiền. Máy chủ gọi đúng hàm này; con số trình duyệt tính chỉ để xem trước.

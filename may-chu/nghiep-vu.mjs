@@ -5,7 +5,9 @@ const ls=(Q,id,viec,u,gc='')=>Q('insert into don_lich_su(don_id,viec,nguoi_dung_
 const GIU=`(trang_thai in('unknown','paid','confirmed') or (trang_thai='hold' and giu_toi>now()))`;
 export const quet=(Q=q)=>Q(`with x as(update don set trang_thai='expired' where trang_thai='hold' and giu_toi<=now() returning id) insert into don_lich_su(don_id,viec) select id,'expired' from x`);
 const conCho=async(Q,s,tru='')=>s.cho-(await Q(`select coalesce(sum(nguoi_lon+tre_em),0)::int n from don where suat_id=$1 and id<>$2 and ${GIU}`,[s.id,tru]))[0].n;
-const SUAT=`select s.*,(s.ngay+s.gio) at time zone 'Asia/Ho_Chi_Minh' bat_dau,(s.ngay+s.gio) at time zone 'Asia/Ho_Chi_Minh'<=now() qua,exists(select 1 from ngay_nghi n where n.ngay=s.ngay) nghi from suat s`;
+/* Khách phải đặt trước ngày đi một số ngày, tính theo ngày trên lịch Việt Nam. Chủ trang đổi được trong quản trị; 0 là không bắt buộc */
+export const TRUOC=3,datTruoc=(Q=q)=>Q("select gia_tri from he_thong where khoa='dat_truoc'").then(r=>r[0]?+r[0].gia_tri:TRUOC);
+const SUAT=`select s.*,s.ngay-(now() at time zone 'Asia/Ho_Chi_Minh')::date<coalesce((select (gia_tri#>>'{}')::int from he_thong where khoa='dat_truoc'),${TRUOC}) tre,(s.ngay+s.gio) at time zone 'Asia/Ho_Chi_Minh' bat_dau,(s.ngay+s.gio) at time zone 'Asia/Ho_Chi_Minh'<=now() qua,exists(select 1 from ngay_nghi n where n.ngay=s.ngay) nghi from suat s`;
 const khoaSuat=async(Q,id)=>{await Q('select 1 from suat where id=$1 for update',[id]);return (await Q(SUAT+' where s.id=$1',[id]))[0]};
 /* Luôn khóa suất trước, đơn sau, để hai thao tác cùng lúc không chờ nhau vòng tròn */
 async function khoaDon(Q,id){const a=(await Q('select suat_id from don where id=$1',[id]))[0];if(!a)loi(404,'Không tìm thấy đơn.','Booking not found.');const s=await khoaSuat(Q,a.suat_id);return {s,o:(await Q('select * from don where id=$1 for update',[id]))[0]}}
@@ -13,7 +15,7 @@ const doi=async(Q,o,st,u,gc)=>{await Q('update don set trang_thai=$2 where id=$1
 export const giaNay=async(Q=q)=>(await Q('select * from gia order by id desc limit 1'))[0]||null;
 export const dangGia=g=>g?{adult:g.nguoi_lon,child:g.tre_em,gMin:g.doan_tu,gPct:g.doan_giam}:{adult:null,child:null,gMin:null,gPct:null};
 export const dsSuat=async()=>(await q(SUAT+` where s.ngay>=(now() at time zone 'Asia/Ho_Chi_Minh')::date order by s.ngay,s.gio limit 200`)).map(s=>s);
-export async function suatCongKhai(){const [ds,g]=await Promise.all([dsSuat(),q(`select suat_id,sum(nguoi_lon+tre_em)::int n from don where ${GIU} group by 1`)]),m=new Map(g.map(x=>[x.suat_id,x.n]));return ds.map(s=>{const con=Math.max(0,s.cho-(m.get(s.id)||0));return {id:String(s.id),date:s.ngay,time:s.gio,con,tt:s.qua?'past':s.tam_dung||s.nghi?'off':con<1?'full':'open'}})}
+export async function suatCongKhai(){const [ds,g]=await Promise.all([dsSuat(),q(`select suat_id,sum(nguoi_lon+tre_em)::int n from don where ${GIU} group by 1`)]),m=new Map(g.map(x=>[x.suat_id,x.n]));return ds.map(s=>{const con=Math.max(0,s.cho-(m.get(s.id)||0));return {id:String(s.id),date:s.ngay,time:s.gio,con,tt:s.qua?'past':s.tam_dung||s.nghi?'off':s.tre?'late':con<1?'full':'open'}})}
 
 /* Điều kiện mở bán. Bản thử chỉ cần giá và suất. */
 export async function dieuKien(){const [g,lh,mt,dk,age,luu,bao]=await Promise.all([giaNay(),lay('lien_he',{}),lay('diem_hen',['','']),lay('dieu_khoan_duyet'),lay('tuoi_tre_em',['','']),lay('luu_ngay'),q("select 1 from bai where khoa='incl' and xuat_ban is not null")]);const s=(await suatCongKhai()).some(x=>x.tt==='open');
@@ -35,6 +37,7 @@ export async function datCho(d,ip){
  return gd(async Q=>{await quet(Q);const s=await khoaSuat(Q,Number.isInteger(+d.slot)?+d.slot:0);
   const lap=(await Q('select * from don where khoa_lap=$1',[d.key]))[0];if(lap)return lap; // bấm hai lần: trả về đúng đơn cũ
   if(!s||s.qua||s.tam_dung||s.nghi)loi(409,'Khung giờ này không còn nhận khách. Bạn chọn giờ khác nhé.','This time is no longer available. Please choose another.');
+  if(s.tre){const n=await datTruoc(Q),tu=Date.now()+n*864e5;loi(409,`Tour này cần đặt trước ngày đi ít nhất ${n} ngày. Bạn chọn ngày từ ${G.isoVN(tu).split('-').reverse().join('/')} trở đi nhé.`,`This tour must be booked at least ${n} day${n>1?'s':''} ahead. Please choose a date from ${G.isoVN(tu).split('-').reverse().join('/')} onwards.`)}
   const con=await conCho(Q,s);if(a+c>con)loi(409,`Chỉ còn ${con} chỗ. Đơn của bạn cần ${a+c} chỗ.`,`Only ${con} places left. Your booking needs ${a+c}.`);
   if((await Q("select count(*)::int n from don where email=$1 and trang_thai='hold'",[mail]))[0].n>=3)loi(429,'Email này đang giữ chỗ ở 3 đơn chưa trả tiền. Hãy hoàn tất hoặc chờ hết hạn giữ chỗ.','This email already has 3 unpaid bookings. Please complete one or wait for the holds to expire.');
   const t=d.coupon?await thuongHop(Q,d.coupon):null,g=G.tinhGia(dangGia(await giaNay(Q)),{adult:a,child:c,group:!!d.group,pct:t?.giam});
@@ -50,6 +53,7 @@ async function apTien(Q,id,u){const {s,o}=await khoaDon(Q,id),n=await daNhan(Q,i
  if(!['hold','unknown','expired','review'].includes(o.trang_thai)){await ls(Q,id,'nhan_them',u,'Có thêm khoản tiền về');return o.trang_thai}
  let st='paid',gc='';if(n!==o.tong){st='review';gc=`Nhận ${G.vnd(n)}, cần ${G.vnd(o.tong)}`}
  else if(['expired','review'].includes(o.trang_thai)||(o.trang_thai==='hold'&&o.giu_toi<=new Date())){if(!s||s.qua||s.tam_dung||s.nghi||await conCho(Q,s,id)<kh){st='review';gc='Tiền về muộn, không còn chỗ'}
+  else if(s.tre&&o.trang_thai!=='review'){st='review';gc='Tiền về sau khi hết giữ chỗ và đã quá hạn đặt trước'}
   else if(o.thuong_id&&(await Q("select 1 from don where thuong_id=$1 and id<>$2 and trang_thai not in('expired','refunded')",[o.thuong_id,id])).length){st='review';gc='Mã ưu đãi đã dùng cho đơn khác'}}
  if(o.trang_thai===st){await ls(Q,id,st,u,gc);return st}
  await doi(Q,o,st,u,gc);await taoThu(Q,await donDay(o,Q,n),st);return st}

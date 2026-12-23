@@ -23,7 +23,7 @@ export const dsSuat=async()=>(await q(SUAT+` where s.ngay>=(now() at time zone '
 export async function suatCongKhai(){const [ds,g]=await Promise.all([dsSuat(),q(`select suat_id,sum(nguoi_lon+tre_em)::int n from don where ${GIU} group by 1`)]),m=new Map(g.map(x=>[x.suat_id,x.n]));return ds.map(s=>{const con=Math.max(0,s.cho-(m.get(s.id)||0));return {id:String(s.id),date:s.ngay,time:s.gio,con,tt:s.qua?'past':s.tam_dung?'off':s.nghi?'nghi':s.tre?'late':con<1?'full':'open'}})}
 
 /* Điều kiện mở bán. Bản thử chỉ cần giá và suất. */
-export async function dieuKien(){const [g,lh,mt,dk,age,luu]=await Promise.all([giaNay(),lay('lien_he',{}),lay('diem_hen',['','']),lay('dieu_khoan_duyet'),tuoiTE(),lay('luu_ngay')]);const s=(await suatCongKhai()).some(x=>x.tt==='open');
+export async function dieuKien(){const [g,lh,mt,dk,age,luu]=await Promise.all([giaNay(),lay('lien_he',G.LIENHE0),lay('diem_hen',G.HEN0),lay('dieu_khoan_duyet'),tuoiTE(),lay('luu_ngay')]);const s=(await suatCongKhai()).some(x=>x.tt==='open');
  const d=[['Giá người lớn và trẻ em',!!g,1],['Ít nhất một suất còn nhận khách',s,1],['Quy định tuổi trẻ em, đủ tiếng Việt và tiếng Anh',!!(age[0]&&age[1])],['Điểm hẹn đã duyệt, đủ tiếng Việt và tiếng Anh',!!(mt[0]&&mt[1])],['Hotline, Zalo hoặc email liên hệ',!!(lh.hotline||lh.zalo||lh.email)],['Chính sách bán hàng được chủ dự án duyệt',!!dk],['Thời hạn lưu dữ liệu khách',!!luu],['Tài khoản nhận tiền trong cấu hình',C.tt!=='mo-phong'],['Máy chủ gửi thư trong cấu hình',!!C.smtp.may],['Website chạy bằng HTTPS',C.https]];
  return d.filter(x=>!C.thu||x[2]).map(([t,ok])=>({t,ok}))}
 export async function dangBan(){if(!await lay('mo_ban',false))return false;return !!await giaNay()}

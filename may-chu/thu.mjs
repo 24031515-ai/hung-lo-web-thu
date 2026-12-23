@@ -1,6 +1,6 @@
 // EMAIL. Thư được ghi vào cơ sở dữ liệu cùng giao dịch với đơn, rồi mới gửi. Gửi lỗi thì thử lại, không mất thư.
-import {q,lay} from './db.mjs';import {C} from './cau-hinh.mjs';import {kyVe,cheEmail} from './bao-mat.mjs';import {voi} from './giao-dien.mjs';
-export async function taoThu(Q,o,k,them){const hen=await lay('diem_hen',['',''],Q);const [sub,body]=voi(o.lang,G=>G.mauThu(o,k,{hen,them,lk:`${C.diaChi}/${o.lang}/tra-cuu#t=${kyVe('don',o.id)}`}));
+import {q,lay} from './db.mjs';import {C} from './cau-hinh.mjs';import {kyVe,cheEmail} from './bao-mat.mjs';import {G as GD,voi} from './giao-dien.mjs';
+export async function taoThu(Q,o,k,them){const hen=await lay('diem_hen',GD.HEN0,Q),lh=await lay('lien_he',GD.LIENHE0,Q);const [sub,body]=voi(o.lang,G=>G.mauThu(o,k,{hen,lh,them,lk:`${C.diaChi}/${o.lang}/tra-cuu#t=${kyVe('don',o.id)}`}));
  await Q(`insert into thu(don_id,loai,toi,tieu_de,noi_dung,trang_thai) values($1,$2,$3,$4,$5,$6) on conflict do nothing`,[o.id,k,o.email,sub,body,C.thu?'mo_phong':'cho'])}
 let may=null;async function boGui(){if(!C.smtp.may)return null;if(!may){const m=(await import('nodemailer')).default;may=m.createTransport({host:C.smtp.may,port:C.smtp.cong,secure:C.smtp.cong===465,requireTLS:C.smtp.cong!==465&&!/^(localhost|127\.)/.test(C.smtp.may),auth:C.smtp.ten?{user:C.smtp.ten,pass:C.smtp.mk}:undefined,connectionTimeout:1e4,socketTimeout:2e4})}return may}
 /* Bản thử không bao giờ gửi thư ra ngoài. Bản thật chỉ gửi khi đã có SMTP. */

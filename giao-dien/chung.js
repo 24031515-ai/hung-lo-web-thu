@@ -39,4 +39,4 @@ var AT={on:false,ctx:null,bus:null,bg:null,tram:0,timers:[],rec:null,recEl:null}
 function tenNen(i){return i===1?(AT.rec?_('Bản ghi Hát Xoan: ','Xoan recording: ')+AT.rec.credit:_('Chưa có bản ghi Hát Xoan được phép dùng, nên trạm này để lặng','No licensed Xoan recording yet, so this stop stays silent')):i===2?_('Tiếng chày giã bánh, âm mô phỏng','Pestle beats, simulated sound'):_('Tiếng chim và gió, âm mô phỏng','Birds and wind, simulated sound')}
 var dAnh=k=>'/anh/'+k+'.jpg',dPhim=k=>'/phim/'+k+'.mp4';
 /* Người gác cổng: lần sau mở link mà nơi thuê báo 502 thì trình duyệt tự thử lại và hiện trang chờ */
-var canhCong=()=>{if('serviceWorker' in navigator)navigator.serviceWorker.register('/canh-cong.js').catch(()=>{})};
+var gacCong=()=>{if('serviceWorker' in navigator)navigator.serviceWorker.register('/canh-cong.js').catch(()=>{})};

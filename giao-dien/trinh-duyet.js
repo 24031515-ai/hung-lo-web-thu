@@ -65,9 +65,8 @@ ACT.menu=()=>tam(`<h2>${_('Menu','Menu')}</h2><nav class="menu-day">${MENU.map(m
 /* Đổi ngôn ngữ: giữ trang, vị trí, bản nháp và câu thuyết minh đang đọc */
 ACT.ngu=()=>{S.lang=S.lang==='vi'?'en':'vi';S.langSet=1;const d=TM.play,i=TM.i,k=TM.k,y=scrollY;tmDung();luu();history.replaceState({},'',u(R));veKhung();ve();scrollTo({top:y,behavior:'instant'});if($('#ht'))laiChat();else if($('#tam').open)dongTam();if(d)tmMo(i,k)};ACT.boNgu=()=>{S.enHint=1;luu();goiNgu()};
 ACT.tinhDong=()=>{S.still=S.still?0:1;luu();veKhung();ve()};
-/* Cảnh mở cổng */
-function moCong(ep){const c=$('#cong');if(!ep){let d;try{d=sessionStorage.getItem('cong')}catch(e){}if(d||R!=='trang-chu'||GIAM())return;}try{sessionStorage.setItem('cong','1')}catch(e){}c.innerHTML=`<div class="canh trai">${canhCong()}</div><div class="canh phai">${canhCong()}</div><button type="button" class="nut" id="bo-qua" data-a="boQua">${_('Bỏ qua','Skip')}</button>`;c.hidden=false;requestAnimationFrame(()=>requestAnimationFrame(()=>c.classList.add('mo-ra')));clearTimeout(T0.ct);T0.ct=setTimeout(ACT.boQua,2300)}
-ACT.boQua=()=>{const c=$('#cong');c.hidden=true;c.classList.remove('mo-ra');c.innerHTML=''};ACT.xemCong=()=>{scrollTo(0,0);di('trang-chu');if(GIAM())thongbao(_('Chuyển động đang tắt nên cảnh cổng không phát.','Motion is off, so the gate does not play.'));else moCong(1)};
+/* Cổng làng do máy chủ dựng sẵn, xem may-chu/cong-lang.mjs. Ở đây chỉ có nút xem lại ở chân trang */
+ACT.xemCong=()=>{di('trang-chu');scrollTo(0,0);$('#cong').innerHTML=congLang(S.lang);hienCong()};
 /* Cuộn: mực son nối trạm, các lớp tranh trôi nhẹ */
 function cuon(){const b=$('.ban-do');if(b){const m=$('.muc',b);let t=1;if(b.classList.contains('cuon')&&!GIAM()){const r=b.getBoundingClientRect();t=Math.max(.02,Math.min(1,(innerHeight*.8-r.top)/(r.height*.95)));}m.style.strokeDasharray='1 1';m.style.strokeDashoffset=1-t;const moc=[.01,.27,.55,.76,.97];$$('.ghim',b).forEach((g,i)=>g.classList.toggle('den',t>=moc[i]))}
  if(R==='trang-chu'&&!GIAM()&&scrollY<innerHeight)$$('.tranh-lang .lop').forEach(l=>{l.style.transform=`translateY(${scrollY*(.55-l.dataset.d)*.35}px)`})}
@@ -81,16 +80,16 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-a]');$$('.
 document.addEventListener('submit',e=>{const f=e.target;if(f.dataset.f){e.preventDefault();FORM[f.dataset.f](f,e)}});
 document.addEventListener('change',e=>{const c=e.target.dataset?.c;if(c&&SUA[c])SUA[c](e.target)});
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset;if(d.dr&&S.draft){S.draft[d.dr]=t.value;luu()}if(d.b==='tu'){T0.tu=t.value;T0.toado='';$('#gmap').href=gmap()}if(d.b==='tim')T0.tim=t.value;if(d.b==='btz'){BT.z=+t.value;veBT()}if(d.b==='btc'){BT.chu=t.value;veBT()}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#cong').hidden)ACT.boQua();$$('.menu details[open]').forEach(d=>{d.open=false;$('summary',d).focus()})}if(R==='thu-dau'&&!$('#tam').open&&(e.key==='ArrowRight'||e.key==='ArrowLeft')&&!/INPUT|TEXTAREA/.test(e.target.tagName))lat((T0.trang||0)+(e.key==='ArrowRight'?1:-1))});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$$('.menu details[open]').forEach(d=>{d.open=false;$('summary',d).focus()})}if(R==='thu-dau'&&!$('#tam').open&&(e.key==='ArrowRight'||e.key==='ArrowLeft')&&!/INPUT|TEXTAREA/.test(e.target.tagName))lat((T0.trang||0)+(e.key==='ArrowRight'?1:-1))});
 $('#tam').addEventListener('close',()=>{$$('.noi-len').forEach(x=>x.classList.remove('noi-len'));document.body.classList.remove('in-tep')});
 
 /* Trong lúc chờ tiền về hoặc chờ nhân viên trả lời, hỏi lại máy chủ định kỳ */
 setInterval(async()=>{if(document.hidden)return;if(['thanh-toan','tra-cuu'].includes(R)&&S.don&&['hold','unknown','paid','review','refunding'].includes(S.don.st)&&!T0.ban){const cu=S.don.st;try{const j=await goi('toi');if(j.don&&j.don.st!==cu){S.don=j.don;ve()}}catch(e){}}},1e4);
 setInterval(()=>{if(!document.hidden&&S.chat?.nv&&$('#tam').open&&$('#ht'))taiChat()},5e3);
 {const m=tuyen(location.pathname);S.lang=m?m[0]:S.lang;R=m?m[1]:'trang-chu';AT.rec=S.media.filter(x=>x.k==='xoan').map(x=>({url:x.url,credit:x.credit+' ('+x.lic+')'}))[0]||null;
- document.documentElement.classList.toggle('tinh',GIAM());goiNgu();moCong();sau();if(S.still||R==='thu-dau'||R==='trac-nghiem'||(R==='dat-tour'&&S.draft)){veKhung();ve()}
+ document.documentElement.classList.toggle('tinh',GIAM());goiNgu();sau();if(S.still||R==='thu-dau'||R==='trac-nghiem'||(R==='dat-tour'&&S.draft)){veKhung();ve()}
  // Liên kết riêng trong thư: mã nằm sau dấu # nên không tới nhật ký máy chủ; đổi lấy cookie rồi xóa khỏi thanh địa chỉ
  const t=location.hash.match(/^#t=([\w.-]+)$/);if(t){history.replaceState({},'',location.pathname);goiTB('don/mo',{the:t[1]}).then(rieng).then(()=>ve())}else rieng();
- document.documentElement.dataset.san='1';canhCong()}
+ document.documentElement.dataset.san='1';gacCong()}
 
 var nguonTM=m=>'/am/tram-'+m+'.mp3';

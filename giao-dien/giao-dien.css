@@ -144,3 +144,5 @@ html.dong{background:#5A3520}html.dong body>:not(#cong){visibility:hidden}
 @media(prefers-reduced-motion:reduce){.nhun{animation:none}}html.tinh .nhun{animation:none}
 .ghep+figcaption{margin-top:14px}
 .qt-than .dk b{white-space:nowrap}
+
+.dv{margin:0 0 14px;padding-left:20px}.dv li{margin:3px 0}.dv::marker,.dv li::marker{color:var(--son)}aside .dv+h3,aside h2+h3{margin-top:6px}.tuan7{display:flex;flex-wrap:wrap;gap:0 18px}

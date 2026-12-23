@@ -7,7 +7,12 @@ export const quet=(Q=q)=>Q(`with x as(update don set trang_thai='expired' where 
 const conCho=async(Q,s,tru='')=>s.cho-(await Q(`select coalesce(sum(nguoi_lon+tre_em),0)::int n from don where suat_id=$1 and id<>$2 and ${GIU}`,[s.id,tru]))[0].n;
 /* Khách phải đặt trước ngày đi một số ngày, tính theo ngày trên lịch Việt Nam. Chủ trang đổi được trong quản trị; 0 là không bắt buộc */
 export const TRUOC=3,datTruoc=(Q=q)=>Q("select gia_tri from he_thong where khoa='dat_truoc'").then(r=>r[0]?+r[0].gia_tri:TRUOC);
-const SUAT=`select s.*,s.ngay-(now() at time zone 'Asia/Ho_Chi_Minh')::date<coalesce((select (gia_tri#>>'{}')::int from he_thong where khoa='dat_truoc'),${TRUOC}) tre,(s.ngay+s.gio) at time zone 'Asia/Ho_Chi_Minh' bat_dau,(s.ngay+s.gio) at time zone 'Asia/Ho_Chi_Minh'<=now() qua,exists(select 1 from ngay_nghi n where n.ngay=s.ngay) nghi from suat s`;
+/* Ngày nghỉ: nghỉ hằng tuần (1 là thứ Hai, 7 là Chủ nhật; mặc định thứ Hai) và những ngày nghỉ riêng */
+export const nghiTuan=()=>lay('nghi_tuan',[1]);
+export const NGHI=d=>`(exists(select 1 from ngay_nghi n where n.ngay=${d}) or extract(isodow from ${d})::int in(select x::int from jsonb_array_elements_text(coalesce((select gia_tri from he_thong where khoa='nghi_tuan'),'[1]'::jsonb)) x))`;
+export const nghiToi=async()=>(await q("select ngay::text ngay from ngay_nghi where ngay>=(now() at time zone 'Asia/Ho_Chi_Minh')::date order by 1 limit 12")).map(x=>x.ngay);
+export const tuoiTE=async()=>{const t=await lay('tuoi_tre_em');return t?.[0]&&t?.[1]?t:G.TUOI0};
+const SUAT=`select s.*,s.ngay-(now() at time zone 'Asia/Ho_Chi_Minh')::date<coalesce((select (gia_tri#>>'{}')::int from he_thong where khoa='dat_truoc'),${TRUOC}) tre,(s.ngay+s.gio) at time zone 'Asia/Ho_Chi_Minh' bat_dau,(s.ngay+s.gio) at time zone 'Asia/Ho_Chi_Minh'<=now() qua,${NGHI('s.ngay')} nghi from suat s`;
 const khoaSuat=async(Q,id)=>{await Q('select 1 from suat where id=$1 for update',[id]);return (await Q(SUAT+' where s.id=$1',[id]))[0]};
 /* Luôn khóa suất trước, đơn sau, để hai thao tác cùng lúc không chờ nhau vòng tròn */
 async function khoaDon(Q,id){const a=(await Q('select suat_id from don where id=$1',[id]))[0];if(!a)loi(404,'Không tìm thấy đơn.','Booking not found.');const s=await khoaSuat(Q,a.suat_id);return {s,o:(await Q('select * from don where id=$1 for update',[id]))[0]}}
@@ -15,11 +20,11 @@ const doi=async(Q,o,st,u,gc)=>{await Q('update don set trang_thai=$2 where id=$1
 export const giaNay=async(Q=q)=>(await Q('select * from gia order by id desc limit 1'))[0]||null;
 export const dangGia=g=>g?{adult:g.nguoi_lon,child:g.tre_em,gMin:g.doan_tu,gPct:g.doan_giam}:{adult:null,child:null,gMin:null,gPct:null};
 export const dsSuat=async()=>(await q(SUAT+` where s.ngay>=(now() at time zone 'Asia/Ho_Chi_Minh')::date order by s.ngay,s.gio limit 200`)).map(s=>s);
-export async function suatCongKhai(){const [ds,g]=await Promise.all([dsSuat(),q(`select suat_id,sum(nguoi_lon+tre_em)::int n from don where ${GIU} group by 1`)]),m=new Map(g.map(x=>[x.suat_id,x.n]));return ds.map(s=>{const con=Math.max(0,s.cho-(m.get(s.id)||0));return {id:String(s.id),date:s.ngay,time:s.gio,con,tt:s.qua?'past':s.tam_dung||s.nghi?'off':s.tre?'late':con<1?'full':'open'}})}
+export async function suatCongKhai(){const [ds,g]=await Promise.all([dsSuat(),q(`select suat_id,sum(nguoi_lon+tre_em)::int n from don where ${GIU} group by 1`)]),m=new Map(g.map(x=>[x.suat_id,x.n]));return ds.map(s=>{const con=Math.max(0,s.cho-(m.get(s.id)||0));return {id:String(s.id),date:s.ngay,time:s.gio,con,tt:s.qua?'past':s.tam_dung?'off':s.nghi?'nghi':s.tre?'late':con<1?'full':'open'}})}
 
 /* Điều kiện mở bán. Bản thử chỉ cần giá và suất. */
-export async function dieuKien(){const [g,lh,mt,dk,age,luu,bao]=await Promise.all([giaNay(),lay('lien_he',{}),lay('diem_hen',['','']),lay('dieu_khoan_duyet'),lay('tuoi_tre_em',['','']),lay('luu_ngay'),q("select 1 from bai where khoa='incl' and xuat_ban is not null")]);const s=(await suatCongKhai()).some(x=>x.tt==='open');
- const d=[['Giá người lớn và trẻ em',!!g,1],['Ít nhất một suất còn nhận khách',s,1],['Quy định tuổi trẻ em, đủ tiếng Việt và tiếng Anh',!!(age[0]&&age[1])],['Điểm hẹn đã duyệt, đủ tiếng Việt và tiếng Anh',!!(mt[0]&&mt[1])],['Hotline, Zalo hoặc email liên hệ',!!(lh.hotline||lh.zalo||lh.email)],['Danh sách dịch vụ đi kèm đã xuất bản',bao.length>0],['Chính sách bán hàng được chủ dự án duyệt',!!dk],['Thời hạn lưu dữ liệu khách',!!luu],['Tài khoản nhận tiền trong cấu hình',C.tt!=='mo-phong'],['Máy chủ gửi thư trong cấu hình',!!C.smtp.may],['Website chạy bằng HTTPS',C.https]];
+export async function dieuKien(){const [g,lh,mt,dk,age,luu]=await Promise.all([giaNay(),lay('lien_he',{}),lay('diem_hen',['','']),lay('dieu_khoan_duyet'),tuoiTE(),lay('luu_ngay')]);const s=(await suatCongKhai()).some(x=>x.tt==='open');
+ const d=[['Giá người lớn và trẻ em',!!g,1],['Ít nhất một suất còn nhận khách',s,1],['Quy định tuổi trẻ em, đủ tiếng Việt và tiếng Anh',!!(age[0]&&age[1])],['Điểm hẹn đã duyệt, đủ tiếng Việt và tiếng Anh',!!(mt[0]&&mt[1])],['Hotline, Zalo hoặc email liên hệ',!!(lh.hotline||lh.zalo||lh.email)],['Chính sách bán hàng được chủ dự án duyệt',!!dk],['Thời hạn lưu dữ liệu khách',!!luu],['Tài khoản nhận tiền trong cấu hình',C.tt!=='mo-phong'],['Máy chủ gửi thư trong cấu hình',!!C.smtp.may],['Website chạy bằng HTTPS',C.https]];
  return d.filter(x=>!C.thu||x[2]).map(([t,ok])=>({t,ok}))}
 export async function dangBan(){if(!await lay('mo_ban',false))return false;return !!await giaNay()}
 
@@ -28,6 +33,7 @@ export async function datCho(d,ip){
  const s0=(v,n)=>String(v??'').trim().slice(0,n),a=+d.adult,c=+d.child,ten=s0(d.name,120),dt=s0(d.phone,40),mail=s0(d.email,200).toLowerCase(),lang=d.lang==='en'?'en':'vi';
  if(!/^[\w-]{10,64}$/.test(d.key||''))loi(400,'Yêu cầu không hợp lệ.','Invalid request.');
  if(!Number.isInteger(a)||!Number.isInteger(c)||a<0||c<0||a+c<1||a+c>1000)loi(400,'Số khách chưa đúng.','The number of guests is not valid.');
+ if(c>0&&a<1)loi(400,'Vé trẻ em chỉ bán kèm vé người lớn. Bạn chọn thêm ít nhất 1 người lớn nhé.','Child tickets are sold only with an adult ticket. Please add at least 1 adult.');
  if(ten.length<2)loi(400,'Nhập họ tên người liên hệ.','Enter the contact person’s name.');if(dt.replace(/\D/g,'').length<8)loi(400,'Số điện thoại chưa đủ chữ số.','The phone number is too short.');if(!/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(mail))loi(400,'Email chưa đúng dạng, ví dụ ten@example.com.','The email looks wrong. Example: name@example.com.');
  if(d.agree!==true)loi(400,'Bạn cần tích ô đồng ý chính sách.','Please tick the policy box.');
  const cu=(await q('select * from don where khoa_lap=$1',[d.key]))[0];if(cu)return cu;
@@ -36,7 +42,8 @@ export async function datCho(d,ip){
  const cs=(await q("select xuat_ban v from bai where khoa='policy'"))[0]?.v;
  return gd(async Q=>{await quet(Q);const s=await khoaSuat(Q,Number.isInteger(+d.slot)?+d.slot:0);
   const lap=(await Q('select * from don where khoa_lap=$1',[d.key]))[0];if(lap)return lap; // bấm hai lần: trả về đúng đơn cũ
-  if(!s||s.qua||s.tam_dung||s.nghi)loi(409,'Khung giờ này không còn nhận khách. Bạn chọn giờ khác nhé.','This time is no longer available. Please choose another.');
+  if(s?.nghi&&!s.qua)loi(409,'Ngày này làng nghỉ. Bạn chọn ngày khác nhé.','The village is closed on this day. Please choose another date.');
+  if(!s||s.qua||s.tam_dung)loi(409,'Khung giờ này không còn nhận khách. Bạn chọn giờ khác nhé.','This time is no longer available. Please choose another.');
   if(s.tre){const n=await datTruoc(Q),tu=Date.now()+n*864e5;loi(409,`Tour này cần đặt trước ngày đi ít nhất ${n} ngày. Bạn chọn ngày từ ${G.isoVN(tu).split('-').reverse().join('/')} trở đi nhé.`,`This tour must be booked at least ${n} day${n>1?'s':''} ahead. Please choose a date from ${G.isoVN(tu).split('-').reverse().join('/')} onwards.`)}
   const con=await conCho(Q,s);if(a+c>con)loi(409,`Chỉ còn ${con} chỗ. Đơn của bạn cần ${a+c} chỗ.`,`Only ${con} places left. Your booking needs ${a+c}.`);
   if((await Q("select count(*)::int n from don where email=$1 and trang_thai='hold'",[mail]))[0].n>=3)loi(429,'Email này đang giữ chỗ ở 3 đơn chưa trả tiền. Hãy hoàn tất hoặc chờ hết hạn giữ chỗ.','This email already has 3 unpaid bookings. Please complete one or wait for the holds to expire.');
